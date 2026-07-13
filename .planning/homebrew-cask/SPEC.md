@@ -49,7 +49,7 @@ The feed contract is frozen (§9), so URLs/asset names/manifest shape are decide
 - **A3 — `sha256` source.** The real checksum is the contents of `StackStitch-<version>-universal.dmg.sha256` (§9.1). It cannot be known until the DMG is built → **placeholder** `sha256 "0"*64` (valid 64-hex so `brew style` passes) with a `# PLACEHOLDER` comment; filled at first release. Not `:no_check` — we want real checksum verification of a signed installer.
 - **A4 — app bundle name is `StackStitch.app`.** CANNOT be code-verified (no DMG exists). Strongly implied by the product name and Front A SPEC §1 ("drag it into Applications"). Stated as an assumption; **first-release checklist item** to confirm against the actual DMG (`brew install` will error loudly if wrong — self-correcting).
 - **A5 — placeholder `version`.** Use `0.2.17` (the version Front A's updater SPEC targets as the first updater release, §7.10/§9.3 examples), marked `# PLACEHOLDER`. Whatever version is actually cut first replaces it.
-- **A6 — cosmetic fields (`desc`, `homepage`).** `desc` = one-line product description; `homepage` = a real StackStitch URL. Neither is contract-bound and neither is known from the repo → sensible placeholders (`homepage` → `https://github.com/WeAreStackStitch/stackstitch-releases`), flagged in the checklist for Jorge to confirm the real marketing domain.
+- **A6 — cosmetic fields (`desc`, `homepage`).** `homepage` = `https://stackstitch.dev` — **CONFIRMED by Jorge at GATE#1** (2026-07-13; see APPROVED.md), no longer a placeholder. `desc` = one-line product description; not contract-bound and not known from the repo → placeholder flagged in the first-release checklist.
 
 ### SIBLING STATES (feed/version states the cask must handle)
 - **Stable vs beta:** cask tracks **stable only** — `releases/latest` excludes prereleases by definition (§9.2), and the beta manifest (`updater-beta`) is deliberately NOT referenced. A beta cask is out of scope for this ticket (capture as future work if ever wanted).
@@ -70,7 +70,7 @@ cask "stackstitch" do
       verified: "github.com/WeAreStackStitch/stackstitch-releases/"
   name "StackStitch"
   desc "..." # PLACEHOLDER — one-line product description
-  homepage "https://github.com/WeAreStackStitch/stackstitch-releases" # PLACEHOLDER — confirm marketing homepage
+  homepage "https://stackstitch.dev" # confirmed at GATE#1
 
   livecheck do
     url "https://github.com/WeAreStackStitch/stackstitch-releases/releases/latest/download/latest.json"
@@ -97,13 +97,13 @@ Plus a "⚠️ not yet functional — no release published" banner pointing at `
 - **Bump (manual fallback):** set `version`, replace `sha256` with the contents of `StackStitch-<new>-universal.dmg.sha256`, commit `chore: stackstitch <new>`.
 - **No CI auto-bump** (LOCAL-ONLY): update is a human-run command, deliberately not a GitHub Action.
 
-**(c) `FIRST-RELEASE.md`** — the fill-in checklist (blocks a false "installable" claim): replace `version`; replace `sha256` (from `.dmg.sha256`); confirm `app "StackStitch.app"`; set real `desc` + `homepage`; then run `brew style` + `brew audit --cask --online stackstitch` + a real `brew install --cask stackstitch` on a clean Mac; remove the README banner.
+**(c) `FIRST-RELEASE.md`** — the fill-in checklist (blocks a false "installable" claim): replace `version`; replace `sha256` (from `.dmg.sha256`); confirm `app "StackStitch.app"`; set real `desc` (homepage already confirmed = `stackstitch.dev`); then run `brew style` + `brew audit --cask --online stackstitch` + a real `brew install --cask stackstitch` on a clean Mac; remove the README banner.
 
 ## 8. Test plan (TDD)
 
 - **No RED unit test — justified.** A cask is declarative DSL; the only "logic" is the one-line livecheck lambda `json["version"]` (trivial, ponytail: no test). There is no branch/loop/parser to RED. The load-bearing machine gate is instead:
   - `brew style Casks/stackstitch.rb` — offline rubocop; MUST pass. (Runnable now on the pinned Homebrew 6.0.6.)
-  - `brew audit --cask --new stackstitch` — structural (token, stanza order, `verified:` presence). The `--online`/URL-reachability subset is a **declared gap** (URL 404s pre-release).
+  - `brew audit --cask --new stackstitch` — structural (token, stanza order, `verified:` presence). The `--online`/URL-reachability subset is a **declared gap** (URL 404s pre-release). **RESULT (2026-07-13):** `brew audit` could not run on this machine — blocked by outdated Command Line Tools (`Error: Your Command Line Tools are too outdated`), an environment issue that aborts before any cask check. Recorded, not skipped silently. Offline evidence therefore rests on `brew style` (green) + `ruby -c` (Syntax OK) + the contract-match check below; the full audit is folded into the first-release gate.
 - **Contract-match check (manual, load-bearing):** diff the cask's `url` / asset name / `livecheck.url` against Feed Contract §9 strings — must be exact. This is the real correctness surface (a typo'd asset name = broken install), verified by side-by-side against §9.1/§9.2/§9.3.
 - **Declared runtime gap:** a real `brew install --cask stackstitch` (download → sha256 verify → mount → `StackStitch.app` → /Applications) CANNOT run until the first release exists. Terminal evidence for that path = the `FIRST-RELEASE.md` clean-Mac install step, executed when the release is cut. Recorded, not hidden.
 - **Regression guard:** `brew style` stays green on every future bump.
