@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 cask "stackstitch" do
   # PLACEHOLDER version + sha256 — no release cut yet; see FIRST-RELEASE.md.
   # sha256 = contents of StackStitch-<version>-universal.dmg.sha256 at first release.
@@ -18,6 +16,8 @@ cask "stackstitch" do
       json["version"]
     end
   end
+
+  depends_on :macos
 
   app "StackStitch.app" # confirm bundle name against first DMG
 
